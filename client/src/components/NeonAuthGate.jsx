@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { NeonAuthUIProvider, AuthView } from "@neondatabase/auth-ui";
 import { authClient, neonEnabled } from "../lib/neonAuth";
 import AuthLayout from "./AuthLayout";
@@ -9,10 +9,12 @@ const RouterLink = ({ href, ...props }) => <Link to={href} {...props} />;
 
 function Inner({ children }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = new URLSearchParams(location.search).get("redirectTo") || "/dashboard";
   return (
     <NeonAuthUIProvider
       authClient={authClient}
-      redirectTo="/dashboard"
+      redirectTo={redirectTo}
       basePath="/auth"
       defaultTheme="light"
       navigate={(href) => navigate(href)}

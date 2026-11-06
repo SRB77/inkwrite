@@ -9,6 +9,7 @@ const element = require("../controllers/elementController");
 const { uploadImage } = require("../middleware/upload");
 const uploadCtrl = require("../controllers/uploadController");
 const ai = require("../controllers/aiController");
+const invitation = require("../controllers/invitationController");
 
 const router = express.Router();
 
@@ -26,7 +27,17 @@ router.patch(
 );
 router.delete("/:boardId", requireBoardAccess, board.deleteBoard);
 
-router.post("/:boardId/members", requireBoardAccess, board.addMember);
+router.get(
+  "/:boardId/invitations",
+  requireBoardAccess,
+  invitation.listInvitations,
+);
+
+router.post(
+  "/:boardId/members",
+  requireBoardAccess,
+  invitation.createInvitation,
+);
 router.delete(
   "/:boardId/members/:userId",
   requireBoardAccess,

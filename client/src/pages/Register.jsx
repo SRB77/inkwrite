@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import AuthLayout from "../components/AuthLayout";
 import Button from "../components/ui/Button";
@@ -10,6 +10,7 @@ import DemoAccessButton from "../components/DemoAccessButton";
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
 
@@ -20,7 +21,8 @@ export default function Register() {
     setLoading(true);
     try {
       await register(form.name, form.email, form.password);
-      navigate("/dashboard", { replace: true });
+      const from = location.state?.from;
+      navigate(from ? `${from.pathname}${from.search || ""}${from.hash || ""}` : "/dashboard", { replace: true });
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -35,7 +37,7 @@ export default function Register() {
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">
+          <Link to="/login" state={{ from: location.state?.from }} className="font-semibold text-brand-600 hover:text-brand-700">
             Sign in
           </Link>
         </>

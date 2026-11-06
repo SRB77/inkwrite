@@ -21,7 +21,8 @@ export default function Login() {
     setLoading(true);
     try {
       await login(form.email, form.password);
-      navigate(location.state?.from?.pathname || "/dashboard", { replace: true });
+      const from = location.state?.from;
+      navigate(from ? `${from.pathname}${from.search || ""}${from.hash || ""}` : "/dashboard", { replace: true });
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -36,7 +37,7 @@ export default function Login() {
       footer={
         <>
           New to Canvas?{" "}
-          <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">
+          <Link to="/register" state={{ from: location.state?.from }} className="font-semibold text-brand-600 hover:text-brand-700">
             Create an account
           </Link>
         </>

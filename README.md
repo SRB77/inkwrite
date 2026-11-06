@@ -284,7 +284,7 @@ inkwrite/
 │   │   ├── middleware/            # requireAuth, requireBoardAccess, errorHandler, upload
 │   │   ├── realtime/              # Decoupled Socket.IO emitter interface
 │   │   ├── routes/                # Modular Express routers
-│   │   ├── services/              # OpenRouter AI client with fallback model chains
+│   │   ├── services/              # OpenRouter AI and Resend email integrations
 │   │   ├── socket/                # Connection events, presence tracking, cursor sync
 │   │   └── utils/                 # ApiError class, asyncHandler, resolveUser, fileCleanup
 │   ├── index.js                   # Server entrypoint (Express + HTTP + Socket.IO)
@@ -305,6 +305,7 @@ Make sure you have the following installed on your machine:
 * **npm** `>= 9.0.0`
 * A running **PostgreSQL** database (or a free [Neon](https://neon.tech) cloud database)
 * An [OpenRouter](https://openrouter.ai/) API key for AI features
+* A [Resend](https://resend.com/) API key and verified sender domain for production board invitations
 
 ---
 
@@ -328,6 +329,11 @@ Add your environment variables to [server/.env](file:///Users/soumyaranjan/Deskt
 PORT=5050
 NODE_ENV=development
 CLIENT_URL=http://localhost:5173
+
+# Transactional email invitations (Resend)
+RESEND_API_KEY=
+EMAIL_FROM=InkWrite <noreply@yourdomain.com>
+INVITATION_EXPIRY_DAYS=7
 
 # PostgreSQL / Neon Database URL
 DATABASE_URL=postgresql://user:password@localhost:5432/inkwrite?sslmode=require
@@ -420,8 +426,11 @@ This starts the backend development server on `http://localhost:5050` and the Vi
 | `GET` | `/api/whiteboards/:id` | Member | Retrieve whiteboard metadata, elements, and members |
 | `PATCH` | `/api/whiteboards/:id` | Owner/Editor | Update whiteboard properties (title, background, color) |
 | `DELETE` | `/api/whiteboards/:id` | Owner | Delete whiteboard and all associated assets |
-| `POST` | `/api/whiteboards/:id/members` | Owner | Add member with `editor` or `viewer` role |
+| `GET` | `/api/whiteboards/:id/invitations` | Owner | List pending email invitations |
+| `POST` | `/api/whiteboards/:id/members` | Owner | Create and email an invitation with `editor` or `viewer` role |
 | `DELETE` | `/api/whiteboards/:id/members/:userId` | Owner | Remove member from whiteboard |
+| `GET` | `/api/invitations/:token` | Public token | Read invitation details from an email link |
+| `POST` | `/api/invitations/:token/accept` | Authenticated invitee | Accept the invitation and join the whiteboard |
 | `POST` | `/api/whiteboards/:id/elements` | Owner/Editor | Create a new canvas element |
 | `POST` | `/api/whiteboards/:id/elements/bulk` | Owner/Editor | Bulk create multiple elements (paste / AI) |
 | `PATCH` | `/api/whiteboards/:id/elements/:elemId` | Owner/Editor | Update element geometry or attributes |
@@ -463,6 +472,7 @@ Server ──► Client
 > * **Zero SQL Injections:** All database queries utilize strict parameterized placeholders (`$1, $2, ...`).
 > * **Zero Untracked Secrets:** Local credentials and keys are strictly excluded from git tracking via repository root and package `.gitignore` boundaries.
 > * **Payload Quotas:** Express JSON body parser strictly capped at `5MB`; multer file upload memory buffer capped at `8MB` with MIME-type image verification.
+> * **Invitation Security:** Invitation tokens are random, one-time capabilities stored only as SHA-256 hashes, expire after a configurable period, and can only be accepted by the invited email address.
 > * **Decoupled Architecture:** Socket.IO instance logic is decoupled from route controllers via an abstraction helper (`src/realtime/index.js`), preserving clean unit testability.
 
 ---
