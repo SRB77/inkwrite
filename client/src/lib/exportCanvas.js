@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ChartElement from "../components/board/ChartElement";
 import { arrowHead, diamondPoints, fontFamilyFor, getBounds, strokeToPath, unionBounds } from "./canvas";
 import { seededRandom, sketchEllipse, sketchLine, sketchPolygon, sketchRect } from "./sketch";
-import { urlToDataURL } from "./image";
+import { blobToDataURL, urlToDataURL } from "./image";
+import { api } from "./api";
 
 const INK = "#16161d";
 const PADDING = 48;
@@ -215,7 +216,13 @@ export function buildSvgString(elements, { background = "#ffffff" } = {}) {
 
 /* ---------- Export ---------- */
 
-export async function inlineImages(elements) {
+function storageKeyFromElement(el, src) {
+  if (el.data?.storageKey) return el.data.storageKey;
+  const match = typeof src === "string" ? src.match(/\/(whiteboards\/[^?]+)/) : null;
+  return match ? match[1] : null;
+}
+
+export async function inlineImages(elements, boardId) {
   return Promise.all(
     elements.map(async (el) => {
       const src = el.data?.src || el.data?.url;
@@ -223,7 +230,17 @@ export async function inlineImages(elements) {
       try {
         return { ...el, data: { ...el.data, src: await urlToDataURL(src) } };
       } catch {
-        return el; // Leave it as a remote link; the SVG still works, the PNG just omits it.
+        const key = boardId ? storageKeyFromElement(el, src) : null;
+        if (!key) return el;
+        try {
+          const res = await api.get(`/whiteboards/${boardId}/uploads/proxy`, {
+            params: { key },
+            responseType: "blob",
+          });
+          return { ...el, data: { ...el.data, src: await blobToDataURL(res.data) } };
+        } catch {
+          return el; // Leave it as a remote link; the SVG still works, the PNG just omits it.
+        }
       }
     }),
   );
@@ -242,13 +259,13 @@ function download(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function exportSVG(elements, name = "whiteboard", opts) {
-  const svg = buildSvgString(await inlineImages(elements), opts);
+export async function exportSVG(elements, name = "whiteboard", opts = {}) {
+  const svg = buildSvgString(await inlineImages(elements, opts.boardId), opts);
   download(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), `${safeName(name)}.svg`);
 }
 
-export async function exportPNG(elements, name = "whiteboard", scale = 2, opts) {
-  const svg = buildSvgString(await inlineImages(elements), opts);
+export async function exportPNG(elements, name = "whiteboard", scale = 2, opts = {}) {
+  const svg = buildSvgString(await inlineImages(elements, opts.boardId), opts);
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
   try {
     const img = await new Promise((resolve, reject) => {

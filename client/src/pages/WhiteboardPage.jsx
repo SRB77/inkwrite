@@ -586,7 +586,7 @@ export default function WhiteboardPage() {
       }
       const toastId = toast.loading(`Exporting ${format.toUpperCase()}…`);
       try {
-        const opts = { background: board?.bg_color || "#ffffff" };
+        const opts = { background: board?.bg_color || "#ffffff", boardId };
         if (format === "png") await exportPNG(els, board?.title, 2, opts);
         else await exportSVG(els, board?.title, opts);
         toast.success("Downloaded", { id: toastId });
@@ -594,7 +594,7 @@ export default function WhiteboardPage() {
         toast.error(err.message, { id: toastId });
       }
     },
-    [board],
+    [board, boardId],
   );
 
   /* ---------- Keyboard & clipboard ---------- */

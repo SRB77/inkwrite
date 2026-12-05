@@ -39,4 +39,24 @@ const uploadImage = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { uploadImage };
+const proxyImage = asyncHandler(async (req, res) => {
+  const key = String(req.query.key || "").trim();
+  if (!key || !key.startsWith("whiteboards/")) {
+    throw ApiError.badRequest("Invalid image key");
+  }
+  if (!storage.isEnabled()) {
+    throw ApiError.notFound("Object storage is not enabled");
+  }
+  const signedUrl = await storage.getReadUrl(key);
+  const upstream = await fetch(signedUrl);
+  if (!upstream.ok) {
+    throw ApiError.notFound("Image not found");
+  }
+  const contentType = upstream.headers.get("content-type") || "application/octet-stream";
+  const buffer = Buffer.from(await upstream.arrayBuffer());
+  res.setHeader("Content-Type", contentType);
+  res.setHeader("Cache-Control", "private, max-age=300");
+  res.send(buffer);
+});
+
+module.exports = { uploadImage, proxyImage };

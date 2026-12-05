@@ -54,6 +54,12 @@ router.delete(
   board.removeMember,
 );
 
+router.get(
+  "/:boardId/uploads/proxy",
+  requireBoardAccess,
+  uploadCtrl.proxyImage,
+);
+
 router.post(
   "/:boardId/uploads",
   requireBoardAccess,

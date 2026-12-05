@@ -31,15 +31,18 @@ export async function fileToDownscaledBlob(file, maxDim = 1600, quality = 0.85) 
   }
 }
 
-export async function urlToDataURL(url) {
-  if (!url || url.startsWith("data:")) return url;
-  const res = await fetch(url, { mode: "cors" });
-  if (!res.ok) throw new Error(`Image request failed (${res.status})`);
-  const blob = await res.blob();
+export function blobToDataURL(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(blob);
   });
+}
+
+export async function urlToDataURL(url) {
+  if (!url || url.startsWith("data:")) return url;
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error(`Image request failed (${res.status})`);
+  return blobToDataURL(await res.blob());
 }
