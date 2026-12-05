@@ -365,3 +365,10 @@ Two-column auth layout: branded left panel (desktop only) + centered form on the
 - Added `client/src/pages/InvitationPage.jsx` and `/invitations/:token` routing for authenticated acceptance, including return-to-invitation behavior for both Neon Auth and local JWT modes.
 - Updated `ShareModal.jsx` to show pending invitations and delivery status, and updated `api.js`, `NeonAuthGate.jsx`, `Login.jsx`, and `Register.jsx` to support the invitation contract and post-auth redirect.
 - Added Resend/invitation environment variables and REST endpoint documentation to `README.md` and `server/.env.example`.
+
+## Invitation management, auth guard, and lint cleanup — December 5, 2026
+
+- Synced `main` after PR #4 (`feature/email-board-invitations`) and deleted the merged branch.
+- Fixed `InvitationPage.jsx` unauthenticated spinner hang and added a null-user guard on expired/invalid/used invitations, differentiating expired vs. already-used states.
+- Added active pending invitation conflict handling in `invitationController.js`, plus `resendInvitation` and `revokeInvitation` endpoints (`POST /api/whiteboards/:boardId/invitations/:invitationId/resend`, `DELETE /api/whiteboards/:boardId/invitations/:invitationId`) and `ShareModal.jsx` UI controls.
+- Resolved all 4 `oxlint` `react(only-export-components)` warnings across `Toolbar.jsx`, `ChartElement.jsx`/`chartDefaults.js`, and `AuthContext.jsx`/`useAuth.js`.

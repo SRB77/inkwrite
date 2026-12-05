@@ -32,6 +32,16 @@ router.get(
   requireBoardAccess,
   invitation.listInvitations,
 );
+router.post(
+  "/:boardId/invitations/:invitationId/resend",
+  requireBoardAccess,
+  invitation.resendInvitation,
+);
+router.delete(
+  "/:boardId/invitations/:invitationId",
+  requireBoardAccess,
+  invitation.revokeInvitation,
+);
 
 router.post(
   "/:boardId/members",

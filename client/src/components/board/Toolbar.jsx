@@ -24,7 +24,7 @@ import {
 import { TOOLS } from "../../lib/canvas";
 import { cn } from "../../lib/utils";
 
-export const TOOL_ITEMS = [
+const TOOL_ITEMS = [
   { id: TOOLS.select, icon: MousePointer2, label: "Select", key: "V" },
   { id: TOOLS.pan, icon: Hand, label: "Pan", key: "H" },
   { id: TOOLS.text, icon: Type, label: "Text", key: "T" },

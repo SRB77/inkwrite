@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { Clock3, Mail, UserPlus, X } from "lucide-react";
+import { Clock3, Mail, RotateCw, UserPlus, X } from "lucide-react";
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
 import Avatar from "../ui/Avatar";
 import { Input, Select } from "../ui/Input";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import { boardApi } from "../../lib/api";
 import { cn } from "../../lib/utils";
 
@@ -71,6 +71,36 @@ export default function ShareModal({ open, onClose, boardId, members = [], setMe
       await boardApi.removeMember(boardId, member.id);
       setMembers((list) => list.filter((m) => m.id !== member.id));
       toast.success(`Removed ${member.name || member.email}`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function resend(invitation) {
+    setBusy(`resend:${invitation.id}`);
+    try {
+      const updated = await boardApi.resendInvitation(boardId, invitation.id);
+      setInvitations((list) => list.map((item) => (item.id === invitation.id ? updated : item)));
+      toast.success(
+        updated.email_sent === false
+          ? "Invitation renewed, but email delivery is not configured"
+          : `Invitation resent to ${updated.email}`,
+      );
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function revoke(invitation) {
+    setBusy(`revoke:${invitation.id}`);
+    try {
+      await boardApi.revokeInvitation(boardId, invitation.id);
+      setInvitations((list) => list.filter((item) => item.id !== invitation.id));
+      toast.success(`Revoked invitation for ${invitation.email}`);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -154,6 +184,31 @@ export default function ShareModal({ open, onClose, boardId, members = [], setMe
                     <Clock3 className="h-3 w-3" />
                     <span>expires {new Date(invitation.expires_at).toLocaleDateString()}</span>
                   </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
+                    loading={busy === `resend:${invitation.id}`}
+                    disabled={Boolean(busy)}
+                    onClick={() => resend(invitation)}
+                    aria-label={`Resend invitation to ${invitation.email}`}
+                    title="Resend invitation"
+                  >
+                    {busy !== `resend:${invitation.id}` && <RotateCw className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
+                    loading={busy === `revoke:${invitation.id}`}
+                    disabled={Boolean(busy)}
+                    onClick={() => revoke(invitation)}
+                    aria-label={`Revoke invitation for ${invitation.email}`}
+                    title="Revoke invitation"
+                    className="hover:text-danger"
+                  >
+                    {busy !== `revoke:${invitation.id}` && <X className="h-4 w-4" />}
+                  </Button>
                 </div>
               </li>
             ))}

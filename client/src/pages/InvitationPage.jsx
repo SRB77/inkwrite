@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import { CheckCircle2, Mail, XCircle } from "lucide-react";
 import Button from "../components/ui/Button";
 import { FullScreenSpinner } from "../components/ui/Spinner";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { invitationApi } from "../lib/api";
 import { neonEnabled } from "../lib/neonAuth";
 
@@ -51,7 +51,8 @@ export default function InvitationPage() {
     }
   }
 
-  if (authLoading || loading || !user) return <FullScreenSpinner label="Loading invitation..." />;
+  const needsAuthRedirect = !user && !error && invitation?.status === "pending";
+  if (authLoading || loading || needsAuthRedirect) return <FullScreenSpinner label="Loading invitation..." />;
 
   if (error || !invitation) {
     return (
@@ -68,20 +69,27 @@ export default function InvitationPage() {
     );
   }
 
+  const expired = invitation.status === "expired";
   const used = invitation.status !== "pending";
   return (
     <div className="grid min-h-screen place-items-center bg-bg p-6">
       <div className="card w-full max-w-md rounded-3xl p-8 text-center">
-        {used ? <CheckCircle2 className="mx-auto h-10 w-10 text-brand-600" /> : <Mail className="mx-auto h-10 w-10 text-brand-600" />}
+        {expired ? (
+          <XCircle className="mx-auto h-10 w-10 text-danger" />
+        ) : used ? (
+          <CheckCircle2 className="mx-auto h-10 w-10 text-brand-600" />
+        ) : (
+          <Mail className="mx-auto h-10 w-10 text-brand-600" />
+        )}
         <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-          {used ? "Invitation already used" : "You’re invited"}
+          {expired ? "Invitation expired" : used ? "Invitation already used" : "You’re invited"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           <strong className="text-ink">{invitation.inviter_name}</strong> invited you to collaborate on{" "}
           <strong className="text-ink">{invitation.board_title}</strong> as an{" "}
           <strong className="capitalize text-ink">{invitation.role}</strong>.
         </p>
-        <p className="mt-3 text-xs text-faint">Signed in as {user.email}</p>
+        {user && <p className="mt-3 text-xs text-faint">Signed in as {user.email}</p>}
         {used ? (
           <Button as={Link} to="/dashboard" className="mt-6">
             Go to dashboard

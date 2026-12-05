@@ -88,6 +88,9 @@ export const boardApi = {
   remove: (id) => data(api.delete(board(id))),
   addMember: (id, body) => pick("invitation")(api.post(`${board(id)}/members`, body)),
   listInvitations: (id) => pick("invitations")(api.get(`${board(id)}/invitations`)),
+  resendInvitation: (id, invitationId) =>
+    pick("invitation")(api.post(`${board(id)}/invitations/${invitationId}/resend`)),
+  revokeInvitation: (id, invitationId) => data(api.delete(`${board(id)}/invitations/${invitationId}`)),
   removeMember: (id, userId) => data(api.delete(`${board(id)}/members/${userId}`)),
 };
 

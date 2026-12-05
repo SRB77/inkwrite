@@ -3,7 +3,7 @@ import { BarChart3, Donut, LineChart, PieChart, Plus, Trash2 } from "lucide-reac
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
 import { Input } from "../ui/Input";
-import { CHART_PALETTE } from "./ChartElement";
+import { CHART_PALETTE } from "./chartDefaults";
 import { cn } from "../../lib/utils";
 
 const TYPES = [

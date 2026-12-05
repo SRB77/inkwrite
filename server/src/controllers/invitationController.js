@@ -21,6 +21,7 @@ const publicInvitation = (row) => ({
   board_title: row.board_title,
   inviter_name: row.inviter_name,
   email_sent: row.email_sent ?? undefined,
+  preview_url: row.preview_url ?? undefined,
 });
 
 const createInvitation = asyncHandler(async (req, res) => {
@@ -56,6 +57,19 @@ const createInvitation = asyncHandler(async (req, res) => {
         AND status = 'pending' AND expires_at <= now()`,
     [req.board.id, email],
   );
+
+  const existingRes = await query(
+    `SELECT 1
+       FROM board_invitations
+      WHERE whiteboard_id = $1 AND lower(email) = $2
+        AND status = 'pending' AND expires_at > now()`,
+    [req.board.id, email],
+  );
+  if (existingRes.rows.length) {
+    throw ApiError.conflict(
+      "An active invitation is already pending for this email. You can resend or revoke it from the Share dialog.",
+    );
+  }
 
   const token = makeToken();
   const expiresAt = new Date(Date.now() + INVITATION_DAYS * 24 * 60 * 60 * 1000).toISOString();
@@ -193,4 +207,77 @@ const acceptInvitation = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { createInvitation, listInvitations, getInvitation, acceptInvitation };
+const resendInvitation = asyncHandler(async (req, res) => {
+  if (req.board.role !== "owner") {
+    throw ApiError.forbidden("Only the owner can resend invitations");
+  }
+
+  const token = makeToken();
+  const expiresAt = new Date(Date.now() + INVITATION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { rows } = await query(
+    `UPDATE board_invitations
+        SET token_hash = $1, expires_at = $2
+      WHERE id = $3 AND whiteboard_id = $4 AND status = 'pending'
+      RETURNING id, email, role, status, expires_at, created_at`,
+    [tokenHash(token), expiresAt, req.params.invitationId, req.board.id],
+  );
+  if (!rows.length) {
+    throw ApiError.notFound("Pending invitation not found");
+  }
+
+  const { rows: boardRows } = await query(
+    "SELECT title FROM whiteboards WHERE id = $1",
+    [req.board.id],
+  );
+
+  let delivery;
+  try {
+    delivery = await sendBoardInvitation({
+      to: rows[0].email,
+      boardTitle: boardRows[0]?.title,
+      inviterName: req.user.name,
+      role: rows[0].role,
+      token,
+    });
+  } catch (error) {
+    console.error("Board invitation email failed:", error.message);
+    throw new ApiError(503, "The invitation could not be sent. Please try again.");
+  }
+
+  res.json({
+    invitation: publicInvitation({
+      ...rows[0],
+      board_id: req.board.id,
+      board_title: boardRows[0]?.title,
+      inviter_name: req.user.name,
+      email_sent: delivery.sent,
+      ...(delivery.previewUrl ? { preview_url: delivery.previewUrl } : {}),
+    }),
+  });
+});
+
+const revokeInvitation = asyncHandler(async (req, res) => {
+  if (req.board.role !== "owner") {
+    throw ApiError.forbidden("Only the owner can revoke invitations");
+  }
+  const { rows } = await query(
+    `UPDATE board_invitations
+        SET status = 'revoked'
+      WHERE id = $1 AND whiteboard_id = $2 AND status = 'pending'
+      RETURNING id`,
+    [req.params.invitationId, req.board.id],
+  );
+  if (!rows.length) {
+    throw ApiError.notFound("Pending invitation not found");
+  }
+  res.json({ revoked: true, id: rows[0].id });
+});
+
+module.exports = {
+  createInvitation,
+  listInvitations,
+  getInvitation,
+  acceptInvitation,
+  resendInvitation,
+  revokeInvitation,
+};

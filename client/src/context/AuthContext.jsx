@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AuthContext } from "./useAuth";
 import { authApi, getToken, setToken, clearToken } from "../lib/api";
 import { connectSocket, disconnectSocket } from "../lib/socket";
 import {
@@ -10,8 +11,6 @@ import {
   refreshNeonToken,
   clearNeonToken,
 } from "../lib/neonAuth";
-
-const AuthContext = createContext(null);
 
 const TOKEN_REFRESH_MS = 10 * 60 * 1000;
 
@@ -112,9 +111,3 @@ function LocalAuthProvider({ children }) {
 }
 
 export const AuthProvider = neonEnabled ? NeonAuthProvider : LocalAuthProvider;
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
-  return ctx;
-}

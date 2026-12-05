@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import AuthLayout from "../components/AuthLayout";
 import Button from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import DemoAccessButton from "../components/DemoAccessButton";
 
 export default function Login() {
