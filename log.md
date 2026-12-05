@@ -64,7 +64,8 @@
 ## Controllers
 
 - `src/controllers/userController.js` — `searchUsers`: ILIKE search by name/email
-- `src/controllers/whiteboardController.js` — `listBoards`, `createBoard`, `getBoard`, `updateBoard`, `deleteBoard`, `addMember`, `removeMember`
+- `src/controllers/whiteboardController.js` — `listBoards`, `createBoard`, `getBoard`, `updateBoard`, `deleteBoard`, `removeMember`
+- `src/controllers/invitationController.js` — creates and lists pending invitations, exposes token details, and accepts invitations into a board
 - `src/controllers/elementController.js` — `createElement`, `bulkCreate`, `updateElement`, `deleteElement`; calls `deleteUploadByUrl` on image element deletion
 - `src/controllers/uploadController.js` — `uploadImage`: accepts multipart upload, stores to Neon Object Storage if configured, else saves to local `uploads/`; returns `{ url, filename, size }`
 - `src/controllers/aiController.js` — AI-powered board actions (all persist elements via shared `persistElements` helper, emit `element:created`):
@@ -124,7 +125,7 @@
 ### `src/App.jsx`
 - `BrowserRouter` with `AuthProvider` and `NeonAuthGate` wrapping all routes
 - Auth mode is runtime-switched: if `VITE_NEON_AUTH_URL` is set → Neon Auth routes (`/auth/:pathname`); else → custom `/login` and `/register`
-- Routes: `/` (Landing), `/login`, `/register`, `/auth/:pathname`, `/dashboard`, `/board/:boardId`, `/404`
+- Routes: `/` (Landing), `/login`, `/register`, `/auth/:pathname`, `/invitations/:token`, `/dashboard`, `/board/:boardId`, `/404`
 - `ProtectedRoute` redirects unauthenticated users to `/login`; `PublicOnlyRoute` redirects logged-in users to `/dashboard`
 
 ### `src/context/AuthContext.jsx`
@@ -152,7 +153,8 @@
 - Exports typed API groups:
   - `authApi` — `register`, `login`, `me`
   - `userApi` — `search`
-  - `boardApi` — `list`, `create`, `get`, `update`, `remove`, `addMember`, `removeMember`
+  - `boardApi` — `list`, `create`, `get`, `update`, `remove`, `addMember`, `listInvitations`, `removeMember`
+  - `invitationApi` — reads public invitation details and accepts an invitation after authentication
   - `uploadApi` — `image(boardId, blob, filename)`
   - `elementApi` — `create`, `bulkCreate`, `update`, `remove`
   - `aiApi` — `brainstorm`, `outline`, `diagram`, `chart`, `edit`, `summary`
@@ -353,3 +355,13 @@ Two-column auth layout: branded left panel (desktop only) + centered form on the
 - The upload controller now persists the S3 object key, returns a short-lived signed GET URL for the first render, and leaves local disk uploads unchanged.
 - Board reads refresh signed URLs from the persisted object key (and derive keys for older image rows) before returning image elements, so reopening a board does not reuse an expired URL.
 - Added the AWS S3 request-presigner dependency and documented the signed-read storage behavior in `README.md`.
+
+## Email board invitations — November 6, 2026
+
+- Added `server/src/db/schema.sql` support for expiring, one-time `board_invitations` records with a unique pending-invitation constraint per board and email.
+- Added `server/src/services/emailService.js`, a Resend REST integration that keeps the API key server-side, sends an HTML/text invitation, and logs a local preview link when email credentials are intentionally absent outside production.
+- Added `server/src/controllers/invitationController.js` and `server/src/routes/invitationRoutes.js` for creating, listing, inspecting, and accepting invitations; acceptance requires an authenticated account whose email matches the invitation.
+- Updated the existing share endpoint so adding an email creates a pending invitation instead of granting access immediately; membership is inserted only after acceptance inside a database transaction.
+- Added `client/src/pages/InvitationPage.jsx` and `/invitations/:token` routing for authenticated acceptance, including return-to-invitation behavior for both Neon Auth and local JWT modes.
+- Updated `ShareModal.jsx` to show pending invitations and delivery status, and updated `api.js`, `NeonAuthGate.jsx`, `Login.jsx`, and `Register.jsx` to support the invitation contract and post-auth redirect.
+- Added Resend/invitation environment variables and REST endpoint documentation to `README.md` and `server/.env.example`.

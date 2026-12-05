@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { UserPlus, X } from "lucide-react";
+import { Clock3, Mail, UserPlus, X } from "lucide-react";
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
 import Avatar from "../ui/Avatar";
@@ -20,6 +20,7 @@ export default function ShareModal({ open, onClose, boardId, members = [], setMe
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("editor");
   const [busy, setBusy] = useState(null); // "invite" | userId being removed
+  const [invitations, setInvitations] = useState([]);
 
   const sorted = useMemo(
     () =>
@@ -35,16 +36,28 @@ export default function ShareModal({ open, onClose, boardId, members = [], setMe
   const owner = sorted.find((m) => m.id === ownerId || m.role === "owner");
   const canManage = Boolean(owner && user?.email && owner.email?.toLowerCase() === user.email.toLowerCase());
 
+  useEffect(() => {
+    if (!open || !canManage) return;
+    boardApi
+      .listInvitations(boardId)
+      .then(setInvitations)
+      .catch((err) => toast.error(err.message));
+  }, [boardId, canManage, open]);
+
   async function invite(e) {
     e.preventDefault();
     const address = email.trim();
     if (!address) return;
     setBusy("invite");
     try {
-      const member = await boardApi.addMember(boardId, { email: address, role });
-      setMembers((list) => [...list.filter((m) => m.id !== member.id), member]);
+      const invitation = await boardApi.addMember(boardId, { email: address, role });
+      setInvitations((list) => [invitation, ...list.filter((item) => item.id !== invitation.id)]);
       setEmail("");
-      toast.success(`Invited ${member.name || member.email}`);
+      toast.success(
+        invitation.email_sent === false
+          ? "Invitation created, but email delivery is not configured"
+          : `Invitation sent to ${invitation.email}`,
+      );
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -123,6 +136,30 @@ export default function ShareModal({ open, onClose, boardId, members = [], setMe
           );
         })}
       </ul>
+
+      {canManage && invitations.length > 0 && (
+        <>
+          <h3 className="mt-6 text-xs font-medium text-muted">Pending invitations ({invitations.length})</h3>
+          <ul className="mt-2 space-y-1">
+            {invitations.map((invitation) => (
+              <li key={invitation.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-brand-600">
+                  <Mail className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium text-ink">{invitation.email}</div>
+                  <div className="flex items-center gap-1 text-xs text-muted">
+                    <span className="capitalize">{invitation.role}</span>
+                    <span>·</span>
+                    <Clock3 className="h-3 w-3" />
+                    <span>expires {new Date(invitation.expires_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Modal>
   );
 }

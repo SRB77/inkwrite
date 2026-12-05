@@ -86,8 +86,14 @@ export const boardApi = {
   get: (id) => data(api.get(board(id))),
   update: (id, body) => pick("board")(api.patch(board(id), body)),
   remove: (id) => data(api.delete(board(id))),
-  addMember: (id, body) => pick("member")(api.post(`${board(id)}/members`, body)),
+  addMember: (id, body) => pick("invitation")(api.post(`${board(id)}/members`, body)),
+  listInvitations: (id) => pick("invitations")(api.get(`${board(id)}/invitations`)),
   removeMember: (id, userId) => data(api.delete(`${board(id)}/members/${userId}`)),
+};
+
+export const invitationApi = {
+  get: (token) => pick("invitation")(api.get(`/invitations/${encodeURIComponent(token)}`)),
+  accept: (token) => data(api.post(`/invitations/${encodeURIComponent(token)}/accept`)),
 };
 
 export const uploadApi = {

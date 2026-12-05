@@ -12,6 +12,7 @@ import Dashboard from "./pages/Dashboard";
 import WhiteboardPage from "./pages/WhiteboardPage";
 import DemoWhiteboardPage from "./pages/DemoWhiteboardPage";
 import NotFound from "./pages/NotFound";
+import InvitationPage from "./pages/InvitationPage";
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/demo" element={<DemoWhiteboardPage />} />
+            <Route path="/invitations/:token" element={<InvitationPage />} />
 
             {neonEnabled ? (
               <>
