@@ -372,3 +372,9 @@ Two-column auth layout: branded left panel (desktop only) + centered form on the
 - Fixed `InvitationPage.jsx` unauthenticated spinner hang and added a null-user guard on expired/invalid/used invitations, differentiating expired vs. already-used states.
 - Added active pending invitation conflict handling in `invitationController.js`, plus `resendInvitation` and `revokeInvitation` endpoints (`POST /api/whiteboards/:boardId/invitations/:invitationId/resend`, `DELETE /api/whiteboards/:boardId/invitations/:invitationId`) and `ShareModal.jsx` UI controls.
 - Resolved all 4 `oxlint` `react(only-export-components)` warnings across `Toolbar.jsx`, `ChartElement.jsx`/`chartDefaults.js`, and `AuthContext.jsx`/`useAuth.js`.
+
+
+## Selection-scoped export & image proxy — December 5, 2026
+
+- Added `GET /api/whiteboards/:boardId/uploads/proxy` in `uploadController.js` and `whiteboardRoutes.js`, plus proxy fallback in `exportCanvas.js` to work around Neon Object Storage CORS restrictions during canvas export.
+- Added selection-scoped PNG/SVG export in `TopBar.jsx` and `WhiteboardPage.jsx`, along with regression tests in `client/src/lib/exportCanvas.test.js`.

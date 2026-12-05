@@ -578,23 +578,26 @@ export default function WhiteboardPage() {
   /* ---------- Export ---------- */
 
   const doExport = useCallback(
-    async (format) => {
-      const els = elementsRef.current;
+    async (format, { selectedOnly = false } = {}) => {
+      const els = selectedOnly
+        ? elementsRef.current.filter((e) => selectedIds.includes(e.id))
+        : elementsRef.current;
       if (!els.length) {
-        toast.error("Nothing to export yet");
+        toast.error(selectedOnly ? "Select at least one element to export" : "Nothing to export yet");
         return;
       }
+      const name = selectedOnly ? `${board?.title || "whiteboard"}-selection` : board?.title;
       const toastId = toast.loading(`Exporting ${format.toUpperCase()}…`);
       try {
         const opts = { background: board?.bg_color || "#ffffff", boardId };
-        if (format === "png") await exportPNG(els, board?.title, 2, opts);
-        else await exportSVG(els, board?.title, opts);
+        if (format === "png") await exportPNG(els, name, 2, opts);
+        else await exportSVG(els, name, opts);
         toast.success("Downloaded", { id: toastId });
       } catch (err) {
         toast.error(err.message, { id: toastId });
       }
     },
-    [board, boardId],
+    [board, boardId, selectedIds],
   );
 
   /* ---------- Keyboard & clipboard ---------- */
@@ -763,6 +766,7 @@ export default function WhiteboardPage() {
         onBoardMeta={updateBoardMeta}
         onPreviewBgColor={onPreviewBgColor}
         onExport={doExport}
+        selectedCount={selectedIds.length}
         onShare={() => setShareOpen(true)}
         aiOpen={aiOpen}
         onToggleAI={() => setAiOpen((o) => !o)}

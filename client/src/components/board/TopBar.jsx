@@ -140,32 +140,50 @@ function BackgroundMenu({ board, onBoardMeta, onPreviewBgColor }) {
   );
 }
 
-function ExportMenu({ onExport }) {
+function ExportMenu({ onExport, selectedCount = 0 }) {
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
-  const pick = (format) => {
+  const pick = (format, options) => {
     setOpen(false);
-    onExport(format);
+    if (options) onExport(format, options);
+    else onExport(format);
   };
+  const renderItems = (items) =>
+    items.map(([key, format, label, options]) => (
+      <button
+        key={key}
+        type="button"
+        onClick={() => pick(format, options)}
+        className="flex w-full rounded-xl px-2.5 py-2 text-left text-sm text-ink transition-colors hover:bg-surface-2"
+      >
+        {label}
+      </button>
+    ));
+
   return (
     <div ref={ref} className="relative">
       <Button variant="ghost" size="iconSm" onClick={() => setOpen((o) => !o)} aria-label="Export" title="Export">
         <Download className="h-4 w-4" />
       </Button>
-      <Popover open={open} className="right-0 w-44">
-        {[
-          ["png", "Export as PNG"],
-          ["svg", "Export as SVG"],
-        ].map(([format, label]) => (
-          <button
-            key={format}
-            type="button"
-            onClick={() => pick(format)}
-            className="flex w-full rounded-xl px-2.5 py-2 text-left text-sm text-ink transition-colors hover:bg-surface-2"
-          >
-            {label}
-          </button>
-        ))}
+      <Popover open={open} className="right-0 w-52">
+        {selectedCount > 0 ? (
+          <>
+            {renderItems([
+              ["sel-png", "png", "Export selection as PNG", { selectedOnly: true }],
+              ["sel-svg", "svg", "Export selection as SVG", { selectedOnly: true }],
+            ])}
+            <div className="my-1.5 h-px bg-line" />
+            {renderItems([
+              ["board-png", "png", "Export board as PNG"],
+              ["board-svg", "svg", "Export board as SVG"],
+            ])}
+          </>
+        ) : (
+          renderItems([
+            ["png", "png", "Export as PNG"],
+            ["svg", "svg", "Export as SVG"],
+          ])
+        )}
       </Popover>
     </div>
   );
@@ -204,6 +222,7 @@ export default function TopBar({
   onBoardMeta,
   onPreviewBgColor,
   onExport,
+  selectedCount = 0,
   onShare,
   aiOpen,
   onToggleAI,
@@ -257,7 +276,7 @@ export default function TopBar({
           </Button>
           <Divider />
         </div>
-        <ExportMenu onExport={onExport} />
+        <ExportMenu onExport={onExport} selectedCount={selectedCount} />
         {canEdit && (
           <Button
             variant={aiOpen ? "soft" : "ghost"}
