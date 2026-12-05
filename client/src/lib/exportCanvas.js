@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ChartElement from "../components/board/ChartElement";
-import { arrowHead, diamondPoints, fontFamilyFor, getBounds, strokeToPath, unionBounds } from "./canvas";
+import { arrowHead, boundsIntersectRect, diamondPoints, fontFamilyFor, getBounds, strokeToPath, unionBounds } from "./canvas";
 import { seededRandom, sketchEllipse, sketchLine, sketchPolygon, sketchRect } from "./sketch";
 import { blobToDataURL, urlToDataURL } from "./image";
 import { api } from "./api";
@@ -257,6 +257,13 @@ function download(blob, filename) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function getExportSelection(allElements, selectedIds) {
+  const selected = allElements.filter((el) => selectedIds.includes(el.id));
+  if (!selected.length) return [];
+  const region = unionBounds(selected);
+  return allElements.filter((el) => selectedIds.includes(el.id) || boundsIntersectRect(el, region));
 }
 
 export async function exportSVG(elements, name = "whiteboard", opts = {}) {

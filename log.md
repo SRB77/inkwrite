@@ -378,3 +378,8 @@ Two-column auth layout: branded left panel (desktop only) + centered form on the
 
 - Added `GET /api/whiteboards/:boardId/uploads/proxy` in `uploadController.js` and `whiteboardRoutes.js`, plus proxy fallback in `exportCanvas.js` to work around Neon Object Storage CORS restrictions during canvas export.
 - Added selection-scoped PNG/SVG export in `TopBar.jsx` and `WhiteboardPage.jsx`, along with regression tests in `client/src/lib/exportCanvas.test.js`.
+
+## Overlapping annotations in selection export — December 5, 2026
+
+- Updated selection export (`getExportSelection` in `client/src/lib/exportCanvas.js` and `client/src/pages/WhiteboardPage.jsx`) to automatically include overlapping annotations (arrows, shapes, text, drawings) intersecting the selection's bounding box, preserving z-order.
+- Verified with 9/9 passing tests in `client/src/lib/exportCanvas.test.js`.

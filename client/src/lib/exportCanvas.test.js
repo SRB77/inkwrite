@@ -43,7 +43,7 @@ export async function load(url, context, nextLoad) {
 
 register(`data:text/javascript;base64,${Buffer.from(loaderSource).toString("base64")}`);
 
-const { buildSvgString, elementSvg } = await import("./exportCanvas.js");
+const { buildSvgString, elementSvg, getExportSelection } = await import("./exportCanvas.js");
 
 describe("exportCanvas", () => {
   it("buildSvgString crops tightly to a single element with PADDING=48", () => {
@@ -122,5 +122,61 @@ describe("exportCanvas", () => {
     assert.doesNotMatch(svg, /https:\/\/example\.com\/unselected\.png/);
     assert.doesNotMatch(svg, /Unselected text/);
     assert.match(svg, /width="456" height="304" viewBox="9752 14352 456 304"/);
+  });
+
+  describe("getExportSelection", () => {
+    it("includes arrows, shapes, text, and freehand drawings overlapping a selected image, preserving z-order", () => {
+      const bgShape = { id: "bg-rect", type: "rect", data: { x: 80, y: 80, w: 60, h: 60 } };
+      const img = { id: "img-1", type: "image", data: { x: 100, y: 100, w: 200, h: 150, src: "a.png" } };
+      const arrow = { id: "arr-1", type: "arrow", data: { x1: 250, y1: 150, x2: 350, y2: 180 } };
+      const text = { id: "txt-1", type: "text", data: { x: 120, y: 120, w: 100, text: "Label" } };
+      const freedraw = {
+        id: "pen-1",
+        type: "draw",
+        data: { points: [[150, 200], [220, 260]] },
+      };
+
+      const allElements = [bgShape, img, arrow, text, freedraw];
+      const result = getExportSelection(allElements, ["img-1"]);
+
+      assert.deepEqual(
+        result.map((el) => el.id),
+        ["bg-rect", "img-1", "arr-1", "txt-1", "pen-1"]
+      );
+    });
+
+    it("excludes elements outside the selection's bounding box", () => {
+      const img = { id: "img-1", type: "image", data: { x: 100, y: 100, w: 200, h: 150, src: "a.png" } };
+      const inside = { id: "in-1", type: "rect", data: { x: 150, y: 150, w: 40, h: 40 } };
+      const outsideRight = { id: "out-1", type: "rect", data: { x: 400, y: 100, w: 50, h: 50 } };
+      const outsideAbove = { id: "out-2", type: "text", data: { x: 100, y: 10, w: 100, text: "Far" } };
+
+      const result = getExportSelection([img, inside, outsideRight, outsideAbove], ["img-1"]);
+      assert.deepEqual(
+        result.map((el) => el.id),
+        ["img-1", "in-1"]
+      );
+    });
+
+    it("returns [] when selectedIds is empty", () => {
+      const allElements = [
+        { id: "r1", type: "rect", data: { x: 10, y: 10, w: 50, h: 50 } },
+      ];
+      assert.deepEqual(getExportSelection(allElements, []), []);
+    });
+
+    it("includes elements intersecting the combined unionBounds of a multi-element selection", () => {
+      const elA = { id: "a", type: "rect", data: { x: 0, y: 0, w: 50, h: 50 } };
+      const elB = { id: "b", type: "rect", data: { x: 200, y: 200, w: 50, h: 50 } };
+      // Lies in the gap between elA and elB, inside unionBounds (0..250, 0..250)
+      const bridge = { id: "bridge", type: "rect", data: { x: 100, y: 100, w: 40, h: 40 } };
+      const outside = { id: "out", type: "rect", data: { x: 300, y: 300, w: 40, h: 40 } };
+
+      const result = getExportSelection([elA, bridge, outside, elB], ["a", "b"]);
+      assert.deepEqual(
+        result.map((el) => el.id),
+        ["a", "bridge", "b"]
+      );
+    });
   });
 });

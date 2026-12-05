@@ -16,7 +16,7 @@ import { useAuth } from "../context/useAuth";
 import { useBoardRealtime } from "../hooks/useBoardRealtime";
 import { boardApi, elementApi, uploadApi } from "../lib/api";
 import { TOOLS, screenToWorld, translateData, unionBounds, worldToScreen } from "../lib/canvas";
-import { exportPNG, exportSVG } from "../lib/exportCanvas";
+import { exportPNG, exportSVG, getExportSelection } from "../lib/exportCanvas";
 import { fileToDownscaledBlob } from "../lib/image";
 import { colorFromId } from "../lib/utils";
 
@@ -580,7 +580,7 @@ export default function WhiteboardPage() {
   const doExport = useCallback(
     async (format, { selectedOnly = false } = {}) => {
       const els = selectedOnly
-        ? elementsRef.current.filter((e) => selectedIds.includes(e.id))
+        ? getExportSelection(elementsRef.current, selectedIds)
         : elementsRef.current;
       if (!els.length) {
         toast.error(selectedOnly ? "Select at least one element to export" : "Nothing to export yet");
